@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <style>
+      body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f7f6; color: #333; }
+      .container { max-width: 900px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+      h2 { color: #2c3e50; }
+
+      /* Super Mode Toggle Styling */
+      .super-toggle { display: flex; margin-bottom: 20px; background: #e9ecef; border-radius: 8px; overflow: hidden; border: 2px solid #ccc;}
+      .super-btn { flex: 1; padding: 15px; font-size: 18px; font-weight: bold; border: none; cursor: pointer; background: transparent; color: #495057; transition: 0.3s; }
+      .super-btn:hover { background: #dcdcdc; }
+      .super-btn.active { background: #0056b3; color: white; }
+
+      /* Tab Styling */
+      .tab { overflow: hidden; border-bottom: 2px solid #ccc; margin-bottom: 20px; }
+      .tab button { background-color: inherit; float: left; border: none; outline: none; cursor: pointer; padding: 14px 16px; font-size: 16px; transition: 0.3s; }
+      .tab button:hover { background-color: #ddd; }
+      .tab button.active { background-color: #007bff; color: white; border-radius: 5px 5px 0 0; }
+      .tabcontent { display: none; padding: 10px 0; }
+
+      /* Forms & Buttons */
+      input[type=text], input[type=number] { padding: 10px; border: 1px solid #ccc; border-radius: 4px; margin-bottom: 10px; }
+      input[type=text] { width: 60%; margin-right: 10px; }
+      button.action-btn { padding: 10px 20px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+      button.action-btn:hover { background-color: #218838; }
+      .messageBox { margin-top: 15px; font-weight: bold; }
+
+      /* Table & Comment Styling */
+      table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+      th, td { padding: 10px; border: 1px solid #ddd; text-align: left; }
+      th { background-color: #f2f2f2; }
+      .center { text-align: center; }
+      .comment-input { width: 100%; box-sizing: border-box; padding: 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; transition: 0.3s; }
+      select.cat-select { width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+
+    <div class="container">
+      <h2>Boursovetements Staff Portal</h2>
+
+      <div class="super-toggle">
+        <button id="btnGeneral" class="super-btn active" onclick="switchSuperMode('general')">1. Boursovetements (Arrivals &amp; Sale)</button>
+        <button id="btnServices" class="super-btn" onclick="requestServicesAccess()">2. Services (Returns &amp; Payouts)</button>
+      </div>
+
+      <div id="generalTabs" class="tab">
+        <button class="tablinks" id="defaultGeneral" onclick="openTab(event, 'ModeA')">Arrivals (Drop-off)</button>
+        <button class="tablinks" onclick="openTab(event, 'ModeB')">Sale</button>
+      </div>
+
+      <div id="servicesTabs" class="tab" style="display: none;">
+        <button class="tablinks" id="defaultServices" onclick="openTab(event, 'ModeC')">Returns / Payouts</button>
+        <button class="tablinks" onclick="openTab(event, 'ModeD')">Item Counting</button>
+        <button class="tablinks" onclick="openTab(event, 'ModeE')">Thrift Store Input</button>
+      </div>
+
+      <!-- ==================== MODE A ==================== -->
+      <div id="ModeA" class="tabcontent">
+        <h3>Item Drop-off</h3>
+        <p>Search by SCIPER, Email, or Last Name to view items submitted via the form.</p>
+
+        <div style="margin-bottom: 15px;">
+          <input type="radio" id="searchBySciper" name="searchTypeArrival" value="sciper" checked>
+          <label for="searchBySciper" style="margin-right: 15px; font-weight: bold;">SCIPER</label>
+
+          <input type="radio" id="searchByEmail" name="searchTypeArrival" value="email">
+          <label for="searchByEmail" style="margin-right: 15px; font-weight: bold;">Email</label>
+
+          <input type="radio" id="searchByLastName" name="searchTypeArrival" value="lastName">
+          <label for="searchByLastName" style="font-weight: bold;">Last Name</label>
+        </div>
+
+        <input type="text" id="searchValueArrival" placeholder="Enter Search Value..." onkeydown="if(event.key === 'Enter'){searchArrivals()}">
+        <button class="action-btn" onclick="searchArrivals()">Search Seller</button>
+
+        <div style="margin-top: 15px; margin-bottom: 5px;">
+          <input type="checkbox" id="showProcessedArrivals" onchange="renderArrivalsTable()">
+          <label for="showProcessedArrivals" style="font-weight: bold; color: #666; cursor:pointer;">Show already intaked items</label>
+        </div>
+
+        <div id="arrivalMessage" class="messageBox"></div>
+        <div id="arrivalResults"></div>
+      </div>
+
+      <!-- ==================== MODE B ==================== -->
+      <div id="ModeB" class="tabcontent">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h3>Sale (Cart)</h3>
+          <button class="action-btn" style="background-color: #dc3545;" onclick="clearCart()">Clear Cart</button>
+        </div>
+
+        <p>Type the Item ID to add it to the cart.</p>
+        <input type="text" id="itemIdInput" placeholder="Enter Item ID (e.g., 1045)" onkeydown="if(event.key === 'Enter'){addToCart()}">
+        <button class="action-btn" onclick="addToCart()">Add to Cart</button>
+        <div id="posMessage" class="messageBox"></div>
+
+        <div id="cartDisplay" style="margin-top: 20px;">
+          <p><i>Cart is empty.</i></p>
+        </div>
+      </div>
+
+      <!-- ==================== MODE C ==================== -->
+      <div id="ModeC" class="tabcontent">
+        <h3>Returns &amp; Payouts</h3>
+
+        <div style="display: flex; gap: 15px; margin-bottom: 20px; margin-top: 15px;">
+           <div style="flex: 1; background: #e9ecef; padding: 15px; border-radius: 8px; border-left: 5px solid #17a2b8;">
+             <div style="font-size: 14px; color: #666; font-weight: bold;">TOTAL LEFT TO PAYOUT</div>
+             <div id="dashTotalOwed" style="font-size: 24px; font-weight: bold; color: #333;">Loading...</div>
+           </div>
+           <div style="flex: 1; background: #e9ecef; padding: 15px; border-radius: 8px; border-left: 5px solid #28a745;">
+             <div style="font-size: 14px; color: #666; font-weight: bold;">TOTAL CASH NEEDED (&ge; 40 CHF)</div>
+             <div id="dashCashOwed" style="font-size: 24px; font-weight: bold; color: #28a745;">Loading...</div>
+           </div>
+           <div style="display: flex; align-items: center;">
+             <button class="action-btn" style="background-color: #6c757d;" onclick="loadPayoutSummary()">&#8635; Refresh</button>
+           </div>
+        </div>
+        <hr style="border: 1px solid #ddd; margin-bottom: 20px;">
+
+        <p>Search by SCIPER, Email, or Last Name to process unsold item returns or money payouts.</p>
+
+        <div style="margin-bottom: 15px;">
+          <input type="radio" id="searchBySciperReturn" name="searchTypeReturn" value="sciper" checked>
+          <label for="searchBySciperReturn" style="margin-right: 15px; font-weight: bold;">SCIPER</label>
+
+          <input type="radio" id="searchByEmailReturn" name="searchTypeReturn" value="email">
+          <label for="searchByEmailReturn" style="margin-right: 15px; font-weight: bold;">Email</label>
+
+          <input type="radio" id="searchByLastNameReturn" name="searchTypeReturn" value="lastName">
+          <label for="searchByLastNameReturn" style="font-weight: bold;">Last Name</label>
+        </div>
+
+        <input type="text" id="searchValueReturn" placeholder="Enter Search Value..." onkeydown="if(event.key === 'Enter'){searchReturns()}">
+        <button class="action-btn" onclick="searchReturns()">Search Seller</button>
+        <div id="returnMessage" class="messageBox"></div>
+        <div id="returnResults"></div>
+      </div>
+
+      <!-- ==================== MODE D ==================== -->
+      <div id="ModeD" class="tabcontent">
+        <h3>Item Counting (Inventory Reconciliation)</h3>
+        <p>Before processing returns, scan all physical items to update the stock. Any item not scanned will be marked as lost.</p>
+
+        <div style="margin-bottom: 20px; padding: 15px; border: 1px solid #dc3545; border-radius: 5px; background-color: #f8d7da;">
+          <strong style="color: #dc3545;">Step 1: Reset Inventory</strong><br>
+          <button class="action-btn" style="background-color: #dc3545; margin-top: 10px;" onclick="confirmResetStock()">Mark ALL Items as Missing (Not in Stock)</button>
+        </div>
+
+        <div style="padding: 15px; border: 1px solid #28a745; border-radius: 5px; background-color: #d4edda;">
+          <strong style="color: #28a745;">Step 2: Scan Physical Items</strong><br>
+          <p style="margin-top: 5px; margin-bottom: 10px;">Type or scan the Item ID to mark it as physically present.</p>
+          <input type="text" id="countItemIdInput" placeholder="Enter Item ID (e.g., 1045)" onkeydown="if(event.key === 'Enter'){scanStock()}">
+          <button class="action-btn" onclick="scanStock()">Mark In Stock</button>
+          <div id="countMessage" class="messageBox"></div>
+        </div>
+
+        <div id="scanLog" style="margin-top: 20px;">
+          <h4 style="color:#555;">Recently Scanned:</h4>
+          <ul id="scanList" style="list-style-type: none; padding-left: 0; max-height: 250px; overflow-y: auto;"></ul>
+        </div>
+      </div>
+
+      <!-- ==================== MODE E ==================== -->
+      <div id="ModeE" class="tabcontent">
+        <h3>Thrift Store Input</h3>
+        <p>Manually add items from UPFL or Gloryland directly to the inventory.</p>
+
+        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+          <button id="storeBtn_UPFL" class="action-btn" style="flex:1; font-size:16px; background-color:#0056b3;"
+            onclick="selectStore('UPFL')">UPFL</button>
+          <button id="storeBtn_Gloryland" class="action-btn" style="flex:1; font-size:16px; background-color:#6c757d;"
+            onclick="selectStore('Gloryland')">Gloryland</button>
+        </div>
+
+        <table style="margin-top:0;">
+          <tr>
+            <th style="width:160px;">Field</th>
+            <th>Value</th>
+          </tr>
+          <tr>
+            <td><b>Category</b></td>
+            <td>
+              <select id="thrift_category" class="cat-select">
+                <option value="">-- Select --</option>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <td><b>Color</b></td>
+            <td><input type="text" id="thrift_color" placeholder="e.g. Bleu, Rouge..." style="width:100%; margin:0;"></td>
+          </tr>
+          <tr>
+            <td><b>Size</b></td>
+            <td>
+              <input type="text" id="thrift_size" list="sizeOptions" placeholder="e.g. S, M, L, 38..." style="width:100%; margin:0;">
+              <datalist id="sizeOptions">
+                <option value="XS"><option value="S"><option value="M"><option value="L">
+                <option value="XL"><option value="XXL"><option value="34"><option value="36">
+                <option value="38"><option value="40"><option value="42"><option value="44">
+                <option value="46"><option value="Unique"><option value="Autre">
+              </datalist>
+            </td>
+          </tr>
+          <tr>
+            <td><b>Brand</b></td>
+            <td><input type="text" id="thrift_brand" placeholder="e.g. Zara, H&amp;M..." style="width:100%; margin:0;"></td>
+          </tr>
+          <tr>
+            <td><b>Price (CHF)</b></td>
+            <td><input type="number" id="thrift_price" placeholder="0.00" min="0" step="0.5" style="width:120px; margin:0;"></td>
+          </tr>
+          <tr>
+            <td><b>Comments</b></td>
+            <td><input type="text" id="thrift_comments" placeholder="Optional notes..." style="width:100%; margin:0;"></td>
+          </tr>
+        </table>
+
+        <button class="action-btn" style="margin-top:15px; width:100%; font-size:16px;" onclick="submitThriftItem()">Add to Inventory</button>
+        <div id="thriftMessage" class="messageBox"></div>
+      </div>
+
+    </div>
+
+    <script>
+      // ==========================================
+      // SECURITY: XSS ESCAPING FUNCTION
+      // ==========================================
+      function escapeHTML(str) {
+        if (!str || typeof str !== 'string') return str;
+        return str.replace(/[&<>'"]/g, function(match) {
+          const escapeChars = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' };
+          return escapeChars[match];
+        });
+      }
+
+      // ==========================================
+      // CLOTHING CATEGORIES
+      // ==========================================
+      const ITEM_CATEGORIES = [
+        "Haut/Top",
+        "Pantalon/Jupe/Short",
+        "Robe/Combinaison",
+        "Sac",
+        "Manteau/Veste",
+        "Accessoires",
+        "Autre"
+      ];
+
+      // Maps full Google Form text to the abbreviated category label
+      function normalizeCategory(formValue) {
+        const v = String(formValue || '').trim();
+        if (v.startsWith("Haut"))       return "Haut/Top";
+        if (v.startsWith("Pantalon"))   return "Pantalon/Jupe/Short";
+        if (v.startsWith("Robe"))       return "Robe/Combinaison";
+        if (v.startsWith("Sac"))        return "Sac";
+        if (v.startsWith("Manteau"))    return "Manteau/Veste";
+        if (v.startsWith("Accessoires")) return "Accessoires";
+        return "Autre";
+      }
+
+      function buildCategoryDropdown(id, selectedValue) {
+        let opts = ITEM_CATEGORIES.map(cat => {
+          let sel = (cat === selectedValue) ? 'selected' : '';
+          return `<option value="${cat}" ${sel}>${escapeHTML(cat)}</option>`;
+        }).join('');
+        return `<select id="${id}" class="cat-select">${opts}</select>`;
+      }
+
+      // Short one-line description of a clothing item
+      function itemDesc(item) {
+        return [item.category, item.color, item.size, item.brand]
+          .map(v => String(v || '').trim()).filter(Boolean).join(' | ');
+      }
+
+      // ==========================================
+      // LIVE COMMENT SAVING
+      // ==========================================
+      function saveItemComment(itemId, inputElement) {
+        inputElement.style.backgroundColor = "#e6f2ff";
+        google.script.run
+          .withSuccessHandler(function(res) {
+             if (res.success) {
+               inputElement.style.backgroundColor = "#d4edda";
+               setTimeout(() => inputElement.style.backgroundColor = "", 1500);
+             }
+          })
+          .updateItemComment(itemId, inputElement.value);
+      }
+
+      // ==========================================
+      // SECURITY: SERVICES PASSWORD HASH CHECK (TEMPORARILY DISABLED)
+      // ==========================================
+      const SECRET_HASH = "00721fc548abfd02dc61ea205201e291c9dc783df81a5fc597932b9c17c5ab2e";
+
+      async function requestServicesAccess() {
+        if (document.getElementById('btnServices').classList.contains('active')) return;
+
+        // --- PASSWORD TEMPORARILY DISABLED FOR TESTING ---
+        switchSuperMode('services');
+
+        /* --- TO RE-ENABLE SECURITY FOR THE EVENT, UNCOMMENT THIS BLOCK ---
+        const pwd = prompt("🔒 Please enter the manager password to access Returns & Payouts:");
+        if (!pwd) return;
+
+        const msgBuffer = new TextEncoder().encode(pwd);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
+        if (hashHex === SECRET_HASH) {
+          switchSuperMode('services');
+        } else {
+          alert("Incorrect password! Returns and payouts are only handled during permanences.");
+        }
+        ---------------------------------------------------------------- */
+      }
+
+      function switchSuperMode(mode) {
+        document.getElementById('btnGeneral').classList.remove('active');
+        document.getElementById('btnServices').classList.remove('active');
+
+        if (mode === 'general') {
+          document.getElementById('btnGeneral').classList.add('active');
+          document.getElementById('generalTabs').style.display = 'block';
+          document.getElementById('servicesTabs').style.display = 'none';
+          document.getElementById('defaultGeneral').click();
+        } else {
+          document.getElementById('btnServices').classList.add('active');
+          document.getElementById('generalTabs').style.display = 'none';
+          document.getElementById('servicesTabs').style.display = 'block';
+          document.getElementById('defaultServices').click();
+        }
+      }
+
+      function openTab(evt, tabName) {
+        let i, tabcontent, tablinks;
+        tabcontent = document.getElementsByClassName("tabcontent");
+        for (i = 0; i < tabcontent.length; i++) {
+          tabcontent[i].style.display = "none";
+        }
+        tablinks = document.getElementsByClassName("tablinks");
+        for (i = 0; i < tablinks.length; i++) {
+          tablinks[i].className = tablinks[i].className.replace(" active", "");
+        }
+        document.getElementById(tabName).style.display = "block";
+        evt.currentTarget.className += " active";
+
+        if (tabName === 'ModeC') { loadPayoutSummary(); }
+      }
+      document.getElementById("defaultGeneral").click();
+
+      // ==========================================
+      // MODE A: ARRIVALS LOGIC
+      // ==========================================
+
+      let currentArrivalsAll = [];
+      let currentArrivals    = [];
+      let currentArrivalProfileHtml = "";
+
+      function searchArrivals() {
+        const searchValue = document.getElementById('searchValueArrival').value;
+        const searchType  = document.querySelector('input[name="searchTypeArrival"]:checked').value;
+        const msgDiv      = document.getElementById('arrivalMessage');
+        const resultsDiv  = document.getElementById('arrivalResults');
+
+        if (!searchValue) {
+          msgDiv.innerHTML = "<span style='color:red;'>Please enter a value to search.</span>";
+          return;
+        }
+
+        msgDiv.innerHTML = "Searching...";
+        resultsDiv.innerHTML = "";
+
+        google.script.run
+          .withFailureHandler(function(error) {
+             msgDiv.innerHTML = `<span style='color:red;'>Backend Error: ${error.message}</span>`;
+          })
+          .withSuccessHandler(handleArrivalsSearchResponse)
+          .searchUnprocessedItems(searchValue, searchType);
+      }
+
+      function handleArrivalsSearchResponse(items) {
+        const msgDiv     = document.getElementById('arrivalMessage');
+        const resultsDiv = document.getElementById('arrivalResults');
+
+        if (items.length === 0) {
+          msgDiv.innerHTML = "<span style='color:red;'>No items found for this search.</span>";
+          return;
+        }
+
+        let usersMap = new Map();
+        items.forEach(it => {
+          if (!usersMap.has(String(it.sciper))) {
+            usersMap.set(String(it.sciper), { firstName: it.firstName, lastName: it.lastName, sciper: it.sciper, email: it.email, items: [] });
+          }
+          usersMap.get(String(it.sciper)).items.push(it);
+        });
+
+        let uniqueUsers = Array.from(usersMap.values());
+
+        if (uniqueUsers.length > 1) {
+          msgDiv.innerHTML = `<span style='color:orange; font-size:18px;'><b>Found ${uniqueUsers.length} people. Please select the correct person:</b></span>`;
+          let html = `<ul style="list-style-type:none; padding:0;">`;
+          uniqueUsers.forEach(u => {
+            html += `<li style="margin-bottom: 10px;">
+              <button class="action-btn" style="background-color: #17a2b8; width: 100%; text-align: left; font-size: 16px;" onclick="selectArrivalUser('${escapeHTML(String(u.sciper))}')">
+                &#128100; <b>${escapeHTML(u.firstName)} ${escapeHTML(u.lastName).toUpperCase()}</b> | SCIPER: ${escapeHTML(String(u.sciper))} | ${escapeHTML(u.email)}
+              </button>
+            </li>`;
+          });
+          html += `</ul>`;
+          resultsDiv.innerHTML = html;
+          currentArrivalsAll = items;
+        } else {
+          // Flatten items back onto a user-shaped object
+          let u = uniqueUsers[0];
+          displayArrivalUser({ firstName: u.firstName, lastName: u.lastName, sciper: u.sciper, email: u.email, books: u.items });
+        }
+      }
+
+      function selectArrivalUser(sciperToSelect) {
+        let filtered = currentArrivalsAll.filter(it => String(it.sciper) === String(sciperToSelect));
+        displayArrivalUser({
+          firstName: filtered[0].firstName,
+          lastName:  filtered[0].lastName,
+          sciper:    filtered[0].sciper,
+          email:     filtered[0].email,
+          books:     filtered
+        });
+      }
+
+      function displayArrivalUser(userObj) {
+        currentArrivals = userObj.books;
+
+        currentArrivalProfileHtml = `
+          <div style="background: #e9ecef; padding: 15px; border-radius: 5px; margin-bottom: 15px; border-left: 5px solid #28a745;">
+            <h3 style="margin: 0 0 5px 0; color: #333;">&#128100; ${escapeHTML(userObj.firstName)} ${escapeHTML(userObj.lastName).toUpperCase()}</h3>
+            <span style="font-size: 16px; color: #555;"><b>SCIPER:</b> ${escapeHTML(String(userObj.sciper))} &nbsp;|&nbsp; <b>Email:</b> ${escapeHTML(userObj.email)}</span>
+          </div>
+        `;
+
+        renderArrivalsTable();
+      }
+
+      function renderArrivalsTable() {
+        const msgDiv      = document.getElementById('arrivalMessage');
+        const resultsDiv  = document.getElementById('arrivalResults');
+        const showProcessed = document.getElementById('showProcessedArrivals').checked;
+
+        let visibleItems = currentArrivals.filter(it => showProcessed || !it.processed);
+
+        msgDiv.innerHTML = `<span style='color:blue;'>Found ${currentArrivals.length} item(s) submitted by this seller (${currentArrivals.length - visibleItems.length} already processed).</span>`;
+
+        let html = currentArrivalProfileHtml;
+
+        if (visibleItems.length === 0) {
+          html += "<p style='color:green; font-weight:bold;'>All items for this seller have already been processed.</p>";
+          resultsDiv.innerHTML = html;
+          return;
+        }
+
+        html += `<table>
+            <tr>
+              <th class="center" style="min-width: 60px;">
+                <input type="checkbox" id="selectAllArrivals" checked onchange="toggleAllArrivals(this)">
+                <label for="selectAllArrivals" style="cursor:pointer;">All</label>
+              </th>
+              <th>Category</th>
+              <th>Color / Size / Brand</th>
+              <th>Price (CHF)</th>
+              <th style="width: 22%;">Comments</th>
+              <th>Status</th>
+            </tr>`;
+
+        currentArrivals.forEach((item, index) => {
+          if (!showProcessed && item.processed) return;
+
+          let priceVal   = item.price  ? item.price  : '';
+          let rowStyle   = item.processed ? "background-color: #f8f9fa; color: #6c757d;" : "";
+          let statusTxt  = item.processed
+            ? `<span style='color:#d9534f; font-weight:bold;'>Processed (ID: ${escapeHTML(String(item.assignedId))})</span>`
+            : `<span style='color:#28a745; font-weight:bold;'>New</span>`;
+          let checkedHtml = item.processed ? "" : "checked";
+
+          let normalizedCat = normalizeCategory(item.category);
+          let colorSizeBrand = [item.color, item.size, item.brand]
+            .map(v => String(v || '').trim()).filter(Boolean).join(' | ');
+          let remarkHtml = item.remark
+            ? `<br><small style="color:#888;"><i>Note: ${escapeHTML(String(item.remark))}</i></small>`
+            : '';
+
+          html += `
+            <tr style="${rowStyle}">
+              <td class="center">
+                <input type="checkbox" id="check_${index}" ${checkedHtml} onchange="warnIfProcessed(this, ${item.processed}, '${escapeHTML(String(item.assignedId))}')">
+              </td>
+              <td>${buildCategoryDropdown('category_' + index, normalizedCat)}</td>
+              <td>${escapeHTML(colorSizeBrand)}${remarkHtml}</td>
+              <td><input type="number" id="price_${index}" value="${escapeHTML(String(priceVal))}" style="width: 80px;" placeholder="CHF"></td>
+              <td><input type="text" id="comment_${index}" value="${escapeHTML(item.comments || '')}" class="comment-input" placeholder="Notes (optional)..."></td>
+              <td>${statusTxt}</td>
+            </tr>`;
+        });
+
+        html += `</table>`;
+        html += `<button class="action-btn" style="margin-top: 15px;" onclick="processSelectedArrivals()">Intake Selected Items</button>`;
+
+        resultsDiv.innerHTML = html;
+      }
+
+      function warnIfProcessed(checkbox, isProcessed, assignedId) {
+        if (checkbox.checked && isProcessed) {
+          alert('NOTICE: This item was already processed (Old ID: ' + assignedId + ').\n\nIntaking it again will assign a NEW ID and safely overwrite the old entry in the inventory.');
+        }
+      }
+
+      function toggleAllArrivals(masterCheckbox) {
+        const isChecked = masterCheckbox.checked;
+        currentArrivals.forEach((item, index) => {
+          const checkbox = document.getElementById(`check_${index}`);
+          if (checkbox) checkbox.checked = isChecked;
+        });
+      }
+
+      function processSelectedArrivals() {
+        let itemsToProcess = [];
+        document.getElementById('arrivalMessage').innerHTML = "Assigning IDs and processing...";
+
+        currentArrivals.forEach((item, index) => {
+          const checkbox = document.getElementById(`check_${index}`);
+          if (checkbox && checkbox.checked) {
+            item.price    = document.getElementById(`price_${index}`).value;
+            item.comments = document.getElementById(`comment_${index}`).value;
+            item.category = document.getElementById(`category_${index}`).value;
+            itemsToProcess.push(item);
+          }
+        });
+
+        if (itemsToProcess.length === 0) {
+          document.getElementById('arrivalMessage').innerHTML = "<span style='color:red;'>No items selected to intake.</span>";
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler(arrivalSuccess)
+          .processItemArrivals(itemsToProcess);
+      }
+
+      function arrivalSuccess(response) {
+        if (response.success) {
+          let msg = "<span style='color:green; font-size:18px;'><b>Success! Write these details on the item stickers:</b><br><br></span>";
+
+          response.items.forEach(it => {
+            let desc = [it.category, it.color, it.size, it.brand]
+              .map(v => String(v || '').trim()).filter(Boolean).join(' | ');
+            msg += `<div style='font-size: 16px; margin-bottom: 12px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; background: #f9f9f9;'>
+                      <b>ID: ${escapeHTML(String(it.id))}</b> &mdash; ${escapeHTML(desc)}<br>
+                      <span style='color:#555; font-size:14px;'>Price: <b style='color:black;'>${escapeHTML(String(it.price))} CHF</b></span>
+                    </div>`;
+          });
+
+          document.getElementById('arrivalMessage').innerHTML = msg;
+          document.getElementById('arrivalResults').innerHTML = '';
+          document.getElementById('searchValueArrival').value = '';
+        } else {
+          document.getElementById('arrivalMessage').innerHTML = `<span style='color:red;'>Error: ${response.message}</span>`;
+        }
+      }
+
+      // ==========================================
+      // MODE B: POINT OF SALE (CART) LOGIC
+      // ==========================================
+
+      let posCart = [];
+
+      function addToCart() {
+        const itemId = document.getElementById('itemIdInput').value;
+        const msgDiv = document.getElementById('posMessage');
+
+        if (!itemId) {
+          msgDiv.innerHTML = "<span style='color:red;'>Please enter an Item ID.</span>";
+          return;
+        }
+
+        if (posCart.find(it => it.id === String(itemId).trim())) {
+          msgDiv.innerHTML = "<span style='color:orange;'>Item is already in the cart!</span>";
+          document.getElementById('itemIdInput').value = '';
+          return;
+        }
+
+        msgDiv.innerHTML = "Searching...";
+
+        google.script.run
+          .withSuccessHandler(function(response) {
+            if (response.success) {
+              msgDiv.innerHTML = "";
+              posCart.push(response.item);
+              document.getElementById('itemIdInput').value = '';
+              renderCart();
+            } else {
+              msgDiv.innerHTML = `<span style='color:red;'>Error: ${response.message}</span>`;
+            }
+          })
+          .getItemForCart(itemId);
+      }
+
+      function renderCart() {
+        const cartDiv = document.getElementById('cartDisplay');
+
+        if (posCart.length === 0) {
+          cartDiv.innerHTML = "<p><i>Cart is empty.</i></p>";
+          return;
+        }
+
+        let total = 0;
+        let html = `<table>
+            <tr>
+              <th>Item ID</th>
+              <th>Description</th>
+              <th>Price (CHF)</th>
+              <th style="width: 30%;">Comments</th>
+              <th class="center">Action</th>
+            </tr>`;
+
+        posCart.forEach((it, index) => {
+          let price = parseFloat(it.price) || 0;
+          total += price;
+          let desc = [it.category, it.color, it.size, it.brand]
+            .map(v => String(v || '').trim()).filter(Boolean).join(' | ');
+
+          html += `
+            <tr>
+              <td><b>${escapeHTML(String(it.id))}</b></td>
+              <td>${escapeHTML(desc)}</td>
+              <td>${price.toFixed(2)}</td>
+              <td><input type="text" value="${escapeHTML(it.comments || '')}" onchange="saveItemComment('${escapeHTML(String(it.id))}', this)" class="comment-input" placeholder="Add note..."></td>
+              <td class="center">
+                <button onclick="removeFromCart(${index})" style="color:red; cursor:pointer; background:none; border:none; font-weight:bold;">&#10006; Remove</button>
+              </td>
+            </tr>`;
+        });
+
+        html += `</table>`;
+        html += `<div style="text-align: right; font-size: 22px; margin-top: 15px; color: #28a745;"><b>Grand Total: ${total.toFixed(2)} CHF</b></div>`;
+        html += `<button class="action-btn" style="width:100%; font-size: 18px; margin-top: 15px;" onclick="checkoutCart()">Complete Sale</button>`;
+
+        cartDiv.innerHTML = html;
+      }
+
+      function removeFromCart(index) {
+        posCart.splice(index, 1);
+        renderCart();
+      }
+
+      function clearCart() {
+        posCart = [];
+        document.getElementById('posMessage').innerHTML = "";
+        document.getElementById('itemIdInput').value = "";
+        renderCart();
+      }
+
+      function checkoutCart() {
+        if (posCart.length === 0) return;
+
+        const msgDiv = document.getElementById('posMessage');
+        msgDiv.innerHTML = "Processing sale...";
+
+        const itemIdsToSell = posCart.map(it => it.id);
+
+        let receiptTotal = 0;
+        let receiptHtml = `<div style='margin-top: 15px; text-align: left;'>`;
+
+        posCart.forEach(it => {
+          let price = parseFloat(it.price) || 0;
+          receiptTotal += price;
+          let desc = [it.category, it.color, it.size, it.brand]
+            .map(v => String(v || '').trim()).filter(Boolean).join(' | ');
+          receiptHtml += `
+            <div style='font-size: 15px; margin-bottom: 8px; padding: 10px; border: 1px solid #c3e6cb; border-radius: 4px; background: #d4edda; color: #155724;'>
+              <b>ID: ${escapeHTML(String(it.id))}</b> &mdash; ${escapeHTML(desc)}<br>
+              <span style='font-size:13px;'>Price: <b>${price.toFixed(2)} CHF</b></span>
+            </div>`;
+        });
+
+        receiptHtml += `<div style='text-align: right; font-size: 20px; color: #28a745; margin-top: 10px;'><b>Total Accepted: ${receiptTotal.toFixed(2)} CHF</b></div></div>`;
+
+        google.script.run
+          .withSuccessHandler(function(response) {
+            if (response.success) {
+              msgDiv.innerHTML = `<span style='color:green; font-size:18px;'><b>Sale Complete! ${response.count} item(s) marked as sold.</b></span>` + receiptHtml;
+              posCart = [];
+              renderCart();
+            } else {
+              msgDiv.innerHTML = `<span style='color:red;'>Error: ${response.message}</span>`;
+            }
+          })
+          .processCartSale(itemIdsToSell);
+      }
+
+      // ==========================================
+      // MODE C: RETURNS & PAYOUTS LOGIC
+      // ==========================================
+
+      let currentReturnsAll = [];
+      let currentReturns    = [];
+      let currentReturnProfileHtml = "";
+
+      function searchReturns() {
+        const searchValue = document.getElementById('searchValueReturn').value;
+        const searchType  = document.querySelector('input[name="searchTypeReturn"]:checked').value;
+        const msgDiv      = document.getElementById('returnMessage');
+        const resultsDiv  = document.getElementById('returnResults');
+
+        if (!searchValue) {
+          msgDiv.innerHTML = "<span style='color:red;'>Please enter a value to search.</span>";
+          return;
+        }
+
+        msgDiv.innerHTML = "Searching Inventory...";
+        resultsDiv.innerHTML = "";
+
+        google.script.run
+          .withFailureHandler(function(error) {
+             msgDiv.innerHTML = `<span style='color:red;'>Backend Error: ${error.message}</span>`;
+          })
+          .withSuccessHandler(handleReturnsSearchResponse)
+          .searchReturnsData(searchValue, searchType);
+      }
+
+      function handleReturnsSearchResponse(items) {
+        const msgDiv     = document.getElementById('returnMessage');
+        const resultsDiv = document.getElementById('returnResults');
+
+        if (items.length === 0) {
+          msgDiv.innerHTML = "<span style='color:red;'>No items found in the inventory for this search.</span>";
+          return;
+        }
+
+        let usersMap = new Map();
+        items.forEach(it => {
+          if (!usersMap.has(String(it.sciper))) {
+            usersMap.set(String(it.sciper), { firstName: it.firstName, lastName: it.lastName, sciper: it.sciper, email: it.email, items: [] });
+          }
+          usersMap.get(String(it.sciper)).items.push(it);
+        });
+
+        let uniqueUsers = Array.from(usersMap.values());
+
+        if (uniqueUsers.length > 1) {
+          msgDiv.innerHTML = `<span style='color:orange; font-size:18px;'><b>Found ${uniqueUsers.length} people. Please select the correct person:</b></span>`;
+          let html = `<ul style="list-style-type:none; padding:0;">`;
+          uniqueUsers.forEach(u => {
+            html += `<li style="margin-bottom: 10px;">
+              <button class="action-btn" style="background-color: #17a2b8; width: 100%; text-align: left; font-size: 16px;" onclick="selectReturnUser('${escapeHTML(String(u.sciper))}')">
+                &#128100; <b>${escapeHTML(u.firstName)} ${escapeHTML(u.lastName).toUpperCase()}</b> | SCIPER: ${escapeHTML(String(u.sciper))} | ${escapeHTML(u.email)}
+              </button>
+            </li>`;
+          });
+          html += `</ul>`;
+          resultsDiv.innerHTML = html;
+          currentReturnsAll = items;
+        } else {
+          let u = uniqueUsers[0];
+          displayReturnUser({ firstName: u.firstName, lastName: u.lastName, sciper: u.sciper, email: u.email, items: u.items });
+        }
+      }
+
+      function selectReturnUser(sciperToSelect) {
+        let filtered = currentReturnsAll.filter(it => String(it.sciper) === String(sciperToSelect));
+        displayReturnUser({
+          firstName: filtered[0].firstName,
+          lastName:  filtered[0].lastName,
+          sciper:    filtered[0].sciper,
+          email:     filtered[0].email,
+          items:     filtered
+        });
+      }
+
+      function displayReturnUser(userObj) {
+        currentReturns = userObj.items;
+
+        currentReturnProfileHtml = `
+          <div style="background: #e9ecef; padding: 15px; border-radius: 5px; margin-bottom: 15px; border-left: 5px solid #007bff;">
+            <h3 style="margin: 0 0 5px 0; color: #333;">&#128100; ${escapeHTML(userObj.firstName)} ${escapeHTML(userObj.lastName).toUpperCase()}</h3>
+            <span style="font-size: 16px; color: #555;"><b>SCIPER:</b> ${escapeHTML(String(userObj.sciper))} &nbsp;|&nbsp; <b>Email:</b> ${escapeHTML(userObj.email)}</span>
+          </div>
+        `;
+
+        renderReturnsTable();
+      }
+
+      function renderReturnsTable() {
+        const msgDiv     = document.getElementById('returnMessage');
+        const resultsDiv = document.getElementById('returnResults');
+
+        msgDiv.innerHTML = `<span style='color:blue;'>Found ${currentReturns.length} item(s) in inventory.</span>`;
+
+        let cashOwedTotal  = 0;
+        let pendingCount   = 0;
+        let completedCount = 0;
+
+        let finalHtml = currentReturnProfileHtml;
+
+        let pendingHtml = `<h4>To Be Processed Today:</h4><table style="margin-bottom:20px;">
+            <tr>
+              <th class="center" style="min-width: 60px;">
+                <input type="checkbox" id="selectAllReturns" onchange="toggleAllReturns(this)">
+                <label for="selectAllReturns" style="cursor:pointer;">All</label>
+              </th>
+              <th>Item ID</th>
+              <th>Description</th>
+              <th>Status / Action</th>
+              <th>Price (CHF)</th>
+              <th style="width: 22%;">Comments</th>
+            </tr>`;
+
+        let completedHtml = `<h4 style="color:#6c757d;">Already Processed (Returned / Paid Out):</h4><table style="color:#6c757d;">
+            <tr>
+              <th>Item ID</th>
+              <th>Description</th>
+              <th>Status</th>
+              <th style="width: 30%;">Comments</th>
+            </tr>`;
+
+        currentReturns.forEach((item, index) => {
+          let price = parseFloat(item.price) || 0;
+          let desc  = itemDesc(item);
+
+          if (item.returned === true) {
+            completedHtml += `<tr>
+               <td>${escapeHTML(String(item.itemId))}</td>
+               <td>${escapeHTML(desc)}</td>
+               <td>Already Processed</td>
+               <td><input type="text" value="${escapeHTML(item.comments || '')}" onchange="saveItemComment('${escapeHTML(String(item.itemId))}', this)" class="comment-input" placeholder="Notes..."></td>
+            </tr>`;
+            completedCount++;
+            return;
+          }
+
+          let actionText = "";
+          let rowColor   = "";
+          pendingCount++;
+
+          if (item.sold === true) {
+            actionText = "<b>Pay Cash</b> (Item was sold)";
+            rowColor   = "#d4edda";
+            cashOwedTotal += price;
+          } else if (item.sold === false && item.inStock === false) {
+            actionText = "<b>Pay Cash</b> (Item Lost/Stolen)";
+            rowColor   = "#f8d7da";
+            cashOwedTotal += price;
+          } else {
+            actionText = "<b>Return Physical Item</b> (Unsold)";
+            rowColor   = "#fff3cd";
+          }
+
+          pendingHtml += `
+            <tr style="background-color: ${rowColor};">
+              <td class="center"><input type="checkbox" id="returnCheck_${index}" value="${item.rowNumber}"></td>
+              <td><b>${escapeHTML(String(item.itemId))}</b></td>
+              <td>${escapeHTML(desc)}</td>
+              <td>${actionText}</td>
+              <td>${price.toFixed(2)}</td>
+              <td><input type="text" value="${escapeHTML(item.comments || '')}" onchange="saveItemComment('${escapeHTML(String(item.itemId))}', this)" class="comment-input" placeholder="Notes..."></td>
+            </tr>`;
+        });
+
+        pendingHtml   += `</table>`;
+        completedHtml += `</table>`;
+
+        if (pendingCount > 0) {
+          finalHtml += pendingHtml;
+          finalHtml += `<div style="text-align: right; font-size: 20px; color: #d9534f; margin-bottom: 15px;"><b>Total Cash to Hand Over: ${cashOwedTotal.toFixed(2)} CHF</b></div>`;
+          finalHtml += `<button class="action-btn" style="width:100%; font-size: 16px;" onclick="processSelectedReturns()">Mark Selected as Returned/Paid</button>`;
+        } else {
+          finalHtml += `<p style="color:green; font-weight:bold;">All items for this seller have already been returned or paid out!</p>`;
+        }
+
+        if (completedCount > 0) {
+          finalHtml += `<hr style="margin-top:30px;">` + completedHtml;
+        }
+
+        resultsDiv.innerHTML = finalHtml;
+      }
+
+      function toggleAllReturns(masterCheckbox) {
+        const isChecked = masterCheckbox.checked;
+        currentReturns.forEach((item, index) => {
+          const checkbox = document.getElementById(`returnCheck_${index}`);
+          if (checkbox) checkbox.checked = isChecked;
+        });
+      }
+
+      function processSelectedReturns() {
+        let rowsToUpdate = [];
+
+        currentReturns.forEach((item, index) => {
+          const checkbox = document.getElementById(`returnCheck_${index}`);
+          if (checkbox && checkbox.checked) {
+            rowsToUpdate.push(checkbox.value);
+          }
+        });
+
+        if (rowsToUpdate.length === 0) {
+          document.getElementById('returnMessage').innerHTML = "<span style='color:red;'>No items selected to process.</span>";
+          return;
+        }
+
+        document.getElementById('returnMessage').innerHTML = "Processing...";
+
+        google.script.run
+          .withSuccessHandler(function(response) {
+            if (response.success) {
+              document.getElementById('returnMessage').innerHTML = `<span style='color:green; font-size:18px;'><b>Success! ${response.count} item(s) marked as Returned/Paid.</b></span>`;
+              document.getElementById('returnResults').innerHTML = '';
+              document.getElementById('searchValueReturn').value = '';
+              loadPayoutSummary();
+            }
+          })
+          .processSelectedReturns(rowsToUpdate);
+      }
+
+      // ==========================================
+      // MODE D: ITEM COUNTING LOGIC
+      // ==========================================
+
+      function confirmResetStock() {
+        if (confirm("WARNING: This will uncheck 'In Stock' for EVERY item in your database. Only do this at the very beginning of a full inventory count! Are you sure?")) {
+
+          document.getElementById('countMessage').innerHTML = "<span style='color:orange;'>Resetting all stock to missing... please wait.</span>";
+
+          google.script.run
+            .withSuccessHandler(function(response) {
+              if (response.success) {
+                document.getElementById('countMessage').innerHTML = "<span style='color:green; font-size:18px;'><b>All items marked as missing! You can now start scanning.</b></span>";
+                document.getElementById('scanList').innerHTML = "";
+              }
+            })
+            .resetAllStock();
+        }
+      }
+
+      function scanStock(forceOverride = false, overrideItemId = null) {
+        const itemId = forceOverride ? overrideItemId : document.getElementById('countItemIdInput').value;
+        const msgDiv = document.getElementById('countMessage');
+
+        if (!itemId) {
+          msgDiv.innerHTML = "<span style='color:red;'>Please enter an Item ID.</span>";
+          return;
+        }
+
+        msgDiv.innerHTML = "Saving...";
+
+        google.script.run
+          .withSuccessHandler(function(response) {
+            if (response.success) {
+              msgDiv.innerHTML = "";
+              document.getElementById('countItemIdInput').value = '';
+
+              const log     = document.getElementById('scanList');
+              const newItem = document.createElement('li');
+
+              let statusMsg = response.forced
+                ? "<span style='color:orange;'>&#8635; <b>Reversed Sale &amp; Scanned</b></span>"
+                : "&#10003; <b>Scanned</b>";
+              let desc = [response.category, response.color, response.size, response.brand]
+                .map(v => String(v || '').trim()).filter(Boolean).join(' | ');
+
+              newItem.innerHTML = `
+                ${statusMsg} | <b>ID: ${escapeHTML(String(response.id))}</b> &mdash; ${escapeHTML(desc)}<br>
+                <div style="margin-top: 5px; font-size: 13px; color: #555;">
+                  <b>Price:</b> ${escapeHTML(String(response.price))} CHF
+                </div>
+                <div style="margin-top: 5px;">
+                  <input type="text" value="${escapeHTML(response.comments || '')}" onchange="saveItemComment('${escapeHTML(String(response.id))}', this)" class="comment-input" placeholder="Add a comment...">
+                </div>
+              `;
+              newItem.style.padding     = "10px 0";
+              newItem.style.borderBottom = "1px solid #ddd";
+
+              log.insertBefore(newItem, log.firstChild);
+
+            } else if (response.conflict) {
+              msgDiv.innerHTML = "";
+
+              let desc = [response.category, response.color, response.size, response.brand]
+                .map(v => String(v || '').trim()).filter(Boolean).join(' | ');
+              let userChoice = confirm(`CONFLICT DETECTED\n\nThe item "${desc}" (ID: ${response.id}) is currently marked as SOLD in the database.\n\nDid you physically find it in stock?\n\n- Click OK to UNMARK it as sold and put it back in stock.\n- Click CANCEL to ignore this scan and leave it as sold.`);
+
+              if (userChoice) {
+                scanStock(true, response.id);
+              } else {
+                msgDiv.innerHTML = `<span style='color:#6c757d;'>Ignored Item ID: ${escapeHTML(String(response.id))} (Left as Sold)</span>`;
+                document.getElementById('countItemIdInput').value = '';
+              }
+            } else {
+              msgDiv.innerHTML = `<span style='color:red;'>Error: ${response.message}</span>`;
+            }
+          })
+          .markItemInStock(itemId, forceOverride);
+      }
+
+      // ==========================================
+      // MODE E: THRIFT STORE INPUT LOGIC
+      // ==========================================
+
+      let selectedStore = null;
+
+      // Populate the category dropdown from the shared ITEM_CATEGORIES array
+      (function initThriftCategoryDropdown() {
+        const sel = document.getElementById('thrift_category');
+        ITEM_CATEGORIES.forEach(cat => {
+          const opt = document.createElement('option');
+          opt.value = cat;
+          opt.textContent = cat;
+          sel.appendChild(opt);
+        });
+      })();
+
+      function selectStore(store) {
+        selectedStore = store;
+        document.getElementById('storeBtn_UPFL').style.backgroundColor =
+          store === 'UPFL' ? '#28a745' : '#6c757d';
+        document.getElementById('storeBtn_Gloryland').style.backgroundColor =
+          store === 'Gloryland' ? '#28a745' : '#6c757d';
+      }
+
+      function submitThriftItem() {
+        const msgDiv = document.getElementById('thriftMessage');
+
+        if (!selectedStore) {
+          msgDiv.innerHTML = "<span style='color:red;'>Please select a store (UPFL or Gloryland) first.</span>";
+          return;
+        }
+
+        const category = document.getElementById('thrift_category').value;
+        const color    = document.getElementById('thrift_color').value.trim();
+        const size     = document.getElementById('thrift_size').value.trim();
+        const brand    = document.getElementById('thrift_brand').value.trim();
+        const price    = document.getElementById('thrift_price').value;
+        const comments = document.getElementById('thrift_comments').value.trim();
+
+        if (!category) {
+          msgDiv.innerHTML = "<span style='color:red;'>Please select a category.</span>";
+          return;
+        }
+        if (!price) {
+          msgDiv.innerHTML = "<span style='color:red;'>Please enter a price.</span>";
+          return;
+        }
+
+        msgDiv.innerHTML = "Adding to inventory...";
+
+        google.script.run
+          .withSuccessHandler(function(response) {
+            if (response.success) {
+              let desc = [category, color, size, brand].filter(Boolean).join(' | ');
+              msgDiv.innerHTML = `
+                <div style="padding:12px; border:1px solid #c3e6cb; border-radius:4px; background:#d4edda; color:#155724; font-size:16px;">
+                  <b>Added!</b> &mdash; ID: <b>${escapeHTML(String(response.id))}</b><br>
+                  <span style="font-size:14px;">${escapeHTML(desc)} &mdash; ${escapeHTML(String(price))} CHF</span>
+                </div>`;
+              // Clear fields for the next item, keep store selected
+              document.getElementById('thrift_category').value = '';
+              document.getElementById('thrift_color').value    = '';
+              document.getElementById('thrift_size').value     = '';
+              document.getElementById('thrift_brand').value    = '';
+              document.getElementById('thrift_price').value    = '';
+              document.getElementById('thrift_comments').value = '';
+            } else {
+              msgDiv.innerHTML = `<span style='color:red;'>Error: ${response.message}</span>`;
+            }
+          })
+          .addThriftStoreItem(selectedStore, { category, color, size, brand, price, comments });
+      }
+
+      function loadPayoutSummary() {
+        document.getElementById('dashTotalOwed').innerText = "Loading...";
+        document.getElementById('dashCashOwed').innerText  = "Loading...";
+        google.script.run
+          .withSuccessHandler(function(res) {
+             if (res.success) {
+               document.getElementById('dashTotalOwed').innerText = res.grandTotal.toFixed(2) + " CHF";
+               document.getElementById('dashCashOwed').innerText  = res.cashTotal.toFixed(2)  + " CHF";
+             }
+          })
+          .getPayoutSummary();
+      }
+
+    </script>
+  </body>
+</html>
